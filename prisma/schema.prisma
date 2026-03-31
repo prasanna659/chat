@@ -1,0 +1,68 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  clerkId   String   @unique
+  email     String   @unique
+  name      String?
+  imageUrl  String?
+  role      Role     @default(USER)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  purchases Purchase[]
+}
+
+model Bundle {
+  id               String   @id @default(cuid())
+  title            String
+  shortDescription String
+  description      String   @db.Text
+  price            Int      // in paise (INR * 100)
+  thumbnailUrl     String?
+  driveLink        String
+  isPublished      Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  purchases Purchase[]
+}
+
+model Purchase {
+  id                String        @id @default(cuid())
+  userId            String
+  bundleId          String
+  razorpayOrderId   String        @unique
+  razorpayPaymentId String?
+  razorpaySignature String?
+  amount            Int           // in paise
+  status            PurchaseStatus @default(PENDING)
+  purchasedAt       DateTime      @default(now())
+
+  user   User   @relation(fields: [userId], references: [id])
+  bundle Bundle @relation(fields: [bundleId], references: [id])
+}
+
+model SiteContent {
+  id    String @id @default(cuid())
+  key   String @unique
+  value String @db.Text
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum PurchaseStatus {
+  PENDING
+  COMPLETED
+  FAILED
+}
